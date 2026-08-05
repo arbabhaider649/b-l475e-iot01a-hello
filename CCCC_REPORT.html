@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>B-L475E-IOT01A Hello World — CCCC-style Metrics &amp; Architecture Report</title>
+<style>
+  :root {
+    --ink:       #263238;
+    --muted:     #546e7a;
+    --line:      #cfd8dc;
+    --head-bg:   #37474f;
+    --zebra:     #f5f7f8;
+    --app:       #1565c0; --app-bg: #e3f2fd;
+    --drv:       #2e7d32; --drv-bg: #e8f5e9;
+    --reg:       #ef6c00; --reg-bg: #fff3e0;
+    --hw:        #6a1b9a; --hw-bg: #f3e5f5;
+    --tool:      #455a64; --tool-bg: #eceff1;
+    --flow:      #37474f; --flow-bg: #fafafa;
+    --dec:       #f57f17; --dec-bg: #fff8e1;
+    --arrow:     #546e7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: #fafafa;
+    line-height: 1.5;
+  }
+  header.hero {
+    background: linear-gradient(135deg, #263238 0%, #37474f 60%, #455a64 100%);
+    color: #fff;
+    padding: 28px 32px 24px;
+  }
+  header.hero h1 { margin: 0 0 6px; font-size: 1.6rem; letter-spacing: .3px; }
+  header.hero p  { margin: 2px 0; color: #b0bec5; font-size: .92rem; }
+  header.hero .badges { margin-top: 12px; }
+  .badge {
+    display: inline-block; background: rgba(255,255,255,.12);
+    border: 1px solid rgba(255,255,255,.25); border-radius: 999px;
+    padding: 2px 12px; margin-right: 8px; font-size: .78rem; color: #e3f2fd;
+  }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+  nav.docs {
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 10px 16px; margin-bottom: 24px; font-size: .88rem;
+  }
+  nav.docs a { color: var(--app); text-decoration: none; margin-right: 18px; }
+  nav.docs a:hover { text-decoration: underline; }
+  h2 {
+    border-bottom: 2px solid var(--head-bg); padding-bottom: 6px;
+    margin: 44px 0 14px; font-size: 1.25rem;
+  }
+  h3 { margin: 26px 0 10px; font-size: 1.05rem; }
+  table {
+    width: 100%; border-collapse: collapse; background: #fff;
+    border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+    font-size: .86rem; margin: 10px 0 6px;
+  }
+  th {
+    background: var(--head-bg); color: #fff; text-align: left;
+    padding: 7px 10px; font-weight: 600; white-space: nowrap;
+  }
+  td { padding: 6px 10px; border-top: 1px solid #eceff1; vertical-align: top; }
+  tbody tr:nth-child(even) { background: var(--zebra); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.mono, .mono { font-family: "Cascadia Mono", "JetBrains Mono", Consolas, Menlo, monospace; font-size: .82rem; }
+  .note {
+    font-size: .8rem; color: var(--muted); margin: 4px 0 16px;
+  }
+  figure {
+    margin: 18px 0 26px; padding: 14px; background: #fff;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  figcaption {
+    font-size: .88rem; font-weight: 600; margin-bottom: 10px; color: var(--head-bg);
+  }
+  figure .cap-sub { font-weight: 400; color: var(--muted); font-size: .8rem; }
+  svg { display: block; max-width: 100%; height: auto; }
+  pre.callgraph {
+    background: #263238; color: #cfd8dc; padding: 14px 18px; border-radius: 8px;
+    font-size: .82rem; line-height: 1.6; overflow-x: auto;
+    font-family: "Cascadia Mono", Consolas, Menlo, monospace;
+  }
+  .legend {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 26px;
+    background: #fff; border: 1px solid var(--line); border-radius: 8px;
+    padding: 9px 14px; margin: 8px 0 20px; font-size: .82rem; color: var(--muted);
+  }
+  .lg-title { font-weight: 600; color: var(--head-bg); }
+  .lg-item { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; line-height: 1.1; }
+  .sw-lg { display: inline-block; flex: none; width: 16px; height: 16px; border-radius: 3px; background: #fff; }
+  .sw-lg.flow { border: 1.5px solid var(--flow); }
+  .sw-lg.dec  { border: 1.5px solid var(--dec); background: var(--dec-bg); }
+  .sw-lg.note { border: 1.5px dashed var(--muted); }
+  .sw-lg.arr  { border: none; width: auto; font-size: 1.05rem; line-height: 1; color: var(--arrow); }
+  footer {
+    max-width: 1100px; margin: 0 auto; padding: 20px; border-top: 1px solid var(--line);
+    font-size: .8rem; color: var(--muted);
+  }
+  .kv td:first-child { font-weight: 600; white-space: nowrap; width: 34%; }
+  .strike { text-decoration: line-through; color: var(--muted); }
+  .seg-txt { font-size: .72rem; }
+</style>
+</head>
+<body>
+
+<!-- ===================== global SVG defs (arrow marker) ===================== -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#546e7a"/>
+    </marker>
+    <marker id="arrGreen" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#2e7d32"/>
+    </marker>
+    <marker id="arrPurple" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6a1b9a"/>
+    </marker>
+  </defs>
+</svg>
+
+<header class="hero">
+  <h1>B-L475E-IOT01A “Hello, World!” — CCCC-level metrics &amp; architecture report</h1>
+  <p>Bare-metal firmware · STM32L475VGT6 · arm-none-eabi-gcc · no HAL / CMSIS / IDE · Renode-verified</p>
+  <div class="badges">
+    <span class="badge">7 C functions</span>
+    <span class="badge">Σ cyclomatic = 16</span>
+    <span class="badge">cccc tool: MVG 10</span>
+    <span class="badge">flash image 1228 B</span>
+    <span class="badge">comment ratio 33 %</span>
+    <span class="badge">0 B RAM data</span>
+    <span class="badge">115200 8N1</span>
+  </div>
+</header>
+
+<main>
+
+<nav class="docs">
+  <a href="#scope">1 · Scope &amp; method</a>
+  <a href="#modules">2 · Module summary</a>
+  <a href="#functions">3 · Function metrics</a>
+  <a href="#structure">4 · Structural metrics</a>
+  <a href="#flows">5 · Flow diagrams</a>
+  <a href="#arch">6 · Architecture diagrams</a>
+  <a href="#inventory">7 · Definitions &amp; declarations</a>
+  <a href="#industry">8 · CCCC tool report</a>
+  <a href="#config">9 · Project configuration</a>
+  <a href="README.md">README</a>
+  <a href="GUIDE_FROM_SCRATCH.md">Guide</a>
+  <a href="CODE_EXPLANATION.md">Code explanation</a>
+</nav>
+
+<!-- ================================================================ SECTION 1 -->
+<h2 id="scope">1 · Analysis scope &amp; method</h2>
+<p>
+This report documents the firmware project
+<code>b-l475e-iot01a-hello</code> in the style of a
+<strong>CCCC</strong> (“C and C++ Code Counter”) analysis: module metrics,
+function-level metrics (McCabe cyclomatic complexity, fan-in/fan-out),
+structural summary, plus flow and architecture diagrams. Section 8 embeds
+the <em>actual</em> report produced by the real <code>cccc</code> analyser
+(ver. 3.2.0), regenerable via <code>make cccc</code> at any time.
+The hand-derived tables in §2–§4 use the same counting conventions CCCC
+uses, with the tool-reported numbers shown side by side for verification:
+</p>
+<ul>
+  <li><strong>LOC</strong> = physical lines in the file (blank lines excluded from code/comment counts).</li>
+  <li><strong>Comment ratio</strong> = comment lines ÷ (code lines + comment lines).</li>
+  <li><strong>McCabe cyclomatic complexity</strong> (CC) = 1 + number of decision points (<code>if</code>, <code>while</code>, <code>for</code>, <code>case</code>, logical operators).</li>
+  <li><strong>Fan-in</strong> = number of callers; <strong>fan-out</strong> = number of distinct callees.</li>
+  <li>Assembly, linker-script, Makefile and Renode files are <em>not</em> parsed by CCCC; they are listed with raw text counts for completeness.</li>
+</ul>
+
+<!-- ================================================================ SECTION 2 -->
+<h2 id="modules">2 · Module summary</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Module</th><th>Language</th><th class="num">Lines</th><th class="num">Code</th>
+      <th class="num">Comments</th><th class="num">Blank</th><th class="num">Comment %</th>
+      <th class="num">Functions</th><th class="num">Mean fn len</th><th class="num">Mean CC</th>
+      <th class="num">Max CC</th><th class="num">Σ CC</th><th class="num">Fan-in</th><th class="num">Fan-out</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="mono">src/main.c</td><td>C</td>
+      <td class="num">157</td><td class="num">88</td><td class="num">44</td><td class="num">25</td><td class="num">33.3 %</td>
+      <td class="num">7</td><td class="num">10.9</td><td class="num">2.29</td><td class="num">4</td><td class="num">16</td>
+      <td class="num">1</td><td class="num">0</td>
+    </tr>
+    <tr>
+      <td class="mono">src/startup_stm32l475vg.s</td><td>GNU as</td>
+      <td class="num">275</td><td class="num">142</td><td class="num">119</td><td class="num">14</td><td class="num">43 %</td>
+      <td class="num">2*</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+      <td class="num">0</td><td class="num">2</td>
+    </tr>
+    <tr>
+      <td class="mono">ld/STM32L475VGTx_FLASH.ld</td><td>linker</td>
+      <td class="num">99</td><td class="num">69</td><td class="num">30</td><td class="num">0</td><td class="num">30 %</td>
+      <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+      <td class="num">—</td><td class="num">—</td>
+    </tr>
+    <tr>
+      <td class="mono">Makefile</td><td>make</td>
+      <td class="num">66</td><td class="num">43</td><td class="num">23</td><td class="num">0</td><td class="num">35 %</td>
+      <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+      <td class="num">—</td><td class="num">—</td>
+    </tr>
+    <tr>
+      <td class="mono">sim/b_l475e_iot01a.repl</td><td>Renode</td>
+      <td class="num">41</td><td class="num">31</td><td class="num">10</td><td class="num">0</td><td class="num">24 %</td>
+      <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+      <td class="num">—</td><td class="num">—</td>
+    </tr>
+    <tr>
+      <td class="mono">sim/hello.resc + sim/test.sh</td><td>Renode / bash</td>
+      <td class="num">60</td><td class="num">44</td><td class="num">16</td><td class="num">0</td><td class="num">27 %</td>
+      <td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td><td class="num">—</td>
+      <td class="num">—</td><td class="num">—</td>
+    </tr>
+    <tr>
+      <td><strong>Total</strong></td><td></td>
+      <td class="num"><strong>698</strong></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>
+      <td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td><td class="num"></td>
+      <td class="num"></td><td class="num"></td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">
+* Only two named assembly routines exist (<code>Reset_Handler</code>, <code>Default_Handler</code>);
+the other 96 vector-table entries are macro-generated stubs that all branch to <code>Default_Handler</code>.
+“Code” counts for non-C files are physical non-comment, non-blank lines.
+</p>
+
+<h3>Observation</h3>
+<p>
+<code>main.c</code> is the only C module: 157 lines, 7 functions, mean length
+10.9 lines, mean complexity 2.29 — a deliberately small, linear code base
+(cyclomatic density ≈ 18 per 100 code lines). There is no global mutable
+state, no inter-module coupling, and <code>.data</code>/<code>.bss</code>
+both occupy 0 bytes at run time (all data is literals in <code>.rodata</code>,
+all variables live on the stack).
+</p>
+
+<!-- ================================================================ SECTION 3 -->
+<h2 id="functions">3 · Function-level metrics — src/main.c</h2>
+<table>
+  <thead>
+    <tr>
+      <th>Function</th><th>Lines</th><th class="num">LOC (cccc)</th><th class="num">Statements</th><th class="num">Comments</th>
+      <th class="num">CC</th><th class="num">MVG (cccc)</th><th class="num">Fan-in</th><th class="num">Fan-out</th>
+      <th>Called from</th><th>Responsibility</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td class="mono">SystemInit</td><td>10</td><td class="num">7</td><td class="num">4</td><td class="num">2</td>
+      <td class="num">3</td><td class="num">2</td><td class="num">1</td><td class="num">0</td>
+      <td class="mono">Reset_Handler (asm)</td><td>Switch SYSCLK MSI 4 MHz → HSI16 16 MHz</td>
+    </tr>
+    <tr>
+      <td class="mono">usart2_init</td><td>16</td><td class="num">11</td><td class="num">8</td><td class="num">4</td>
+      <td class="num">1</td><td class="num">0</td><td class="num">1</td><td class="num">0</td>
+      <td class="mono">main</td><td>Clocks, PA2/PA3 AF7 pins, BRR=139, UE|RE|TE</td>
+    </tr>
+    <tr>
+      <td class="mono">uart_putc</td><td>5</td><td class="num">5</td><td class="num">2</td><td class="num">1</td>
+      <td class="num">2</td><td class="num">1</td><td class="num">2</td><td class="num">0</td>
+      <td class="mono">uart_puts, uart_put_u32</td><td>Blocking transmit of one char (TXE poll)</td>
+    </tr>
+    <tr>
+      <td class="mono">uart_puts</td><td>6</td><td class="num">6</td><td class="num">2</td><td class="num">1</td>
+      <td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num">1</td>
+      <td class="mono">main</td><td>Blocking transmit of a NUL-terminated string</td>
+    </tr>
+    <tr>
+      <td class="mono">uart_put_u32</td><td>17</td><td class="num">16</td><td class="num">7</td><td class="num">1</td>
+      <td class="num">4</td><td class="num">4</td><td class="num">1</td><td class="num">1</td>
+      <td class="mono">main</td><td>Unsigned int → decimal ASCII (no libc)</td>
+    </tr>
+    <tr>
+      <td class="mono">busy_delay</td><td>5</td><td class="num">5</td><td class="num">2</td><td class="num">1</td>
+      <td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num">0</td>
+      <td class="mono">main</td><td>Volatile empty loop, ≈ 1 s at 16 MHz</td>
+    </tr>
+    <tr>
+      <td class="mono">main</td><td>17</td><td class="num">13</td><td class="num">7</td><td class="num">2</td>
+      <td class="num">2</td><td class="num">1</td><td class="num">1</td><td class="num">4</td>
+      <td class="mono">Reset_Handler (asm)</td><td>Init UART, print banner, endless tick loop</td>
+    </tr>
+    <tr>
+      <td><strong>Total</strong></td><td class="num"><strong>76</strong></td><td class="num"><strong>63</strong></td><td class="num"><strong>32</strong></td>
+      <td class="num"><strong>12</strong></td><td class="num"><strong>16</strong></td><td class="num"><strong>10</strong></td>
+      <td class="num"></td><td class="num"></td><td></td><td></td>
+    </tr>
+  </tbody>
+</table>
+<p class="note">
+Two complexity conventions are shown side by side: <strong>CC</strong> (this
+report) = decision points + 1 entry point; <strong>MVG</strong> = the count
+reported by the <code>cccc</code> analyser = decision outcomes only (no +1,
+and <code>for(;;)</code> has no condition, so it scores 0). The tool also
+measures LOC as function-body lines only (63 vs. 76 brace-inclusive lines)
+and attributes each preceding block comment to its function (hence
+<code>SystemInit</code> COM 30 in §8). See §8.3 for the full reconciliation.
+</p>
+
+<!-- ================================================================ SECTION 4 -->
+<h2 id="structure">4 · Structural metrics &amp; call graph</h2>
+
+<h3>Call graph (CCCC “call graph” output)</h3>
+<pre class="callgraph">Reset_Handler   (startup_stm32l475vg.s)
+├─▶ SystemInit           (clock: HSI16)
+└─▶ main
+    ├─▶ usart2_init      (clocks + GPIOA AF7 + USART2 115200)
+    ├─▶ uart_puts ──▶ uart_putc ──▶ USART2_TDR        (blocking, TXE poll)
+    ├─▶ uart_put_u32 ──▶ uart_putc ──▶ USART2_TDR
+    └─▶ busy_delay       (≈ 1 s)
+
+max call depth = 4   (Reset_Handler → main → uart_puts → uart_putc)</pre>
+
+<table>
+  <thead><tr><th>Structural metric</th><th class="num">Value</th><th>Comment</th></tr></thead>
+  <tbody>
+    <tr><td>C functions (modules)</td><td class="num">7</td><td>single-file project</td></tr>
+    <tr><td>Assembly routines</td><td class="num">98</td><td>1 Reset + 1 Default trap + 96 weak stubs</td></tr>
+    <tr><td>Total cyclomatic complexity</td><td class="num">16</td><td>this report (CC, +1 convention); <strong>MVG 10 per cccc tool</strong></td></tr>
+    <tr><td>Cyclomatic density</td><td class="num">18.2</td><td>per 100 code lines (16/88); cccc: 15.9 (10/63)</td></tr>
+    <tr><td>Max call depth</td><td class="num">4</td><td>Reset_Handler → main → uart_puts → uart_putc</td></tr>
+    <tr><td>Module fan-in</td><td class="num">1</td><td><span class="mono">main.c</span> entered from <span class="mono">Reset_Handler</span></td></tr>
+    <tr><td>Module fan-out</td><td class="num">0</td><td>no calls into other modules (bare metal)</td></tr>
+    <tr><td>Global mutable state</td><td class="num">0</td><td>all state on stack / registers</td></tr>
+    <tr><td>Inter-module coupling</td><td class="num">0</td><td>nothing to couple against</td></tr>
+    <tr><td>Intra-module cohesion</td><td class="num">high</td><td>one concern: serial output</td></tr>
+    <tr><td>Interrupt handlers used</td><td class="num">0</td><td>pure polling design</td></tr>
+  </tbody>
+</table>
+
+<h3>Focal points (CCCC-style)</h3>
+<table>
+  <thead><tr><th>Rank</th><th>Symbol</th><th class="num">Fan-in</th><th class="num">Fan-out</th><th class="num">CC</th><th>Why it matters</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td class="mono">main</td><td class="num">1</td><td class="num">4</td><td class="num">2</td><td>sole application entry; highest fan-out</td></tr>
+    <tr><td class="num">2</td><td class="mono">uart_putc</td><td class="num">2</td><td class="num">0</td><td class="num">2</td><td>shared leaf; every byte passes through it</td></tr>
+    <tr><td class="num">3</td><td class="mono">uart_put_u32</td><td class="num">1</td><td class="num">1</td><td class="num">4</td><td>most complex function (two loops + branch)</td></tr>
+    <tr><td class="num">4</td><td class="mono">SystemInit</td><td class="num">1</td><td class="num">0</td><td class="num">3</td><td>runs before main; must not hang (SWS untouched)</td></tr>
+  </tbody>
+</table>
+
+<!-- ================================================================ SECTION 5 -->
+<h2 id="flows">5 · Flow diagrams</h2>
+<div class="legend">
+  <span class="lg-title">Flow diagram key</span>
+  <span class="lg-item"><span class="sw-lg flow" style="background:var(--flow-bg)"></span>action / process</span>
+  <span class="lg-item"><span class="sw-lg dec"></span>decision</span>
+  <span class="lg-item"><span class="sw-lg note"></span>note / alternative</span>
+  <span class="lg-item"><span class="sw-lg arr">→</span>control flow</span>
+  <span class="lg-item"><span class="sw-lg arr">↩</span>wait / loop back</span>
+</div>
+
+<!-- F1 boot flow -->
+<figure>
+  <figcaption>Flow 1 · Power-on → boot sequence <span class="cap-sub">(what the silicon and the startup code do before C is even entered)</span></figcaption>
+  <svg viewBox="0 0 900 700" role="img" aria-label="Boot flow">
+    <style>
+      .f1box { fill: var(--flow-bg); stroke: var(--flow); stroke-width: 1.5; rx: 8; }
+      .f1note { fill: #fff; stroke: var(--muted); stroke-width: 1.2; stroke-dasharray: 5 3; rx: 8; }
+      .f1t { font-size: 13px; fill: var(--ink); text-anchor: middle; font-family: "Segoe UI", sans-serif; }
+      .f1s { font-size: 11px; fill: var(--muted); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .f1l { font-size: 10px; fill: var(--muted); text-anchor: middle; font-family: "Segoe UI", sans-serif; font-style: italic; }
+      .f1ar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+    </style>
+
+    <!-- 1 -->
+    <rect class="f1box" x="320" y="12" width="260" height="40"/>
+    <text class="f1t" x="450" y="37">POWER-ON / RESET (or NRST)</text>
+
+    <!-- 2 -->
+    <rect class="f1box" x="230" y="92" width="440" height="82"/>
+    <text class="f1t" x="450" y="116">CPU reads vector table at 0x0800_0000</text>
+    <text class="f1s" x="450" y="136">[0] SP = _estack = 0x2001_8000</text>
+    <text class="f1s" x="450" y="154">[1] PC = Reset_Handler</text>
+
+    <!-- 3 -->
+    <rect class="f1box" x="260" y="214" width="380" height="62"/>
+    <text class="f1t" x="450" y="238">Reset_Handler</text>
+    <text class="f1s" x="450" y="258">ldr sp, =_estack&nbsp;&nbsp;·&nbsp;&nbsp;bl SystemInit</text>
+
+    <!-- 4 -->
+    <rect class="f1box" x="260" y="316" width="380" height="62"/>
+    <text class="f1t" x="450" y="340">SystemInit — clock on HSI16</text>
+    <text class="f1s" x="450" y="360">SYSCLK ← HSI16 16 MHz · APB1 = 16 MHz</text>
+
+    <!-- 5 -->
+    <rect class="f1box" x="260" y="418" width="380" height="62"/>
+    <text class="f1t" x="450" y="442">.data copy — flash → RAM</text>
+    <text class="f1s" x="450" y="462">_sidata → _sdata .. _edata</text>
+    <rect class="f1note" x="672" y="430" width="196" height="34"/>
+    <text class="f1l" x="770" y="451">empty in this build</text>
+
+    <!-- 6 -->
+    <rect class="f1box" x="260" y="520" width="380" height="62"/>
+    <text class="f1t" x="450" y="544">.bss zero</text>
+    <text class="f1s" x="450" y="564">_sbss .. _ebss ← 0</text>
+
+    <!-- 7 -->
+    <rect class="f1box" x="230" y="622" width="440" height="62"/>
+    <text class="f1t" x="450" y="646">main()</text>
+    <text class="f1s" x="450" y="666">usart2_init · “Hello, World!” · tick loop</text>
+
+    <!-- arrows -->
+    <path class="f1ar" d="M 450 52 L 450 92"/>
+    <path class="f1ar" d="M 450 174 L 450 214"/>
+    <path class="f1ar" d="M 450 276 L 450 316"/>
+    <path class="f1ar" d="M 450 378 L 450 418"/>
+    <path class="f1ar" d="M 450 480 L 450 520"/>
+    <path class="f1ar" d="M 450 582 L 450 622"/>
+
+    <text class="f1l" x="450" y="695">(main must never return — there is no runtime; if it does, execution falls into “b loop_forever”)</text>
+  </svg>
+</figure>
+
+<!-- F2 SystemInit -->
+<figure>
+  <figcaption>Flow 2 · SystemInit — moving the system clock from MSI (4 MHz) to HSI16 (16 MHz) <span class="cap-sub">(two busy-wait loops on hardware status flags)</span></figcaption>
+  <svg viewBox="0 0 900 520" role="img" aria-label="SystemInit clock flow">
+    <style>
+      .f2box { fill: var(--flow-bg); stroke: var(--flow); stroke-width: 1.5; rx: 8; }
+      .f2dec { fill: var(--dec-bg); stroke: var(--dec); stroke-width: 1.5; }
+      .f2end { fill: var(--drv-bg); stroke: var(--drv); stroke-width: 1.5; rx: 20; }
+      .f2t { font-size: 13px; fill: var(--ink); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .f2l { font-size: 11px; fill: var(--muted); font-style: italic; }
+      .f2ar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .f2arw { stroke: var(--arrow); stroke-width: 1.6; fill: none; }
+      .f2lab { font-size: 11px; fill: #c62828; font-family: "Segoe UI", sans-serif; }
+    </style>
+
+    <rect class="f2box" x="270" y="10" width="360" height="50"/>
+    <text class="f2t" x="450" y="40">RCC_CR |= HSION&nbsp;&nbsp;— switch HSI16 on</text>
+
+    <polygon class="f2dec" points="450,120 570,155 450,190 330,155"/>
+    <text class="f2t" x="450" y="160">HSIRDY (bit 10) set?</text>
+
+    <rect class="f2box" x="250" y="235" width="400" height="50"/>
+    <text class="f2t" x="450" y="265">RCC_CFGR: SW ← HSI&nbsp;&nbsp;(SWS untouched)</text>
+
+    <polygon class="f2dec" points="450,345 570,380 450,415 330,380"/>
+    <text class="f2t" x="450" y="385">SWS = 01 (HSI16)?</text>
+
+    <rect class="f2end" x="290" y="465" width="320" height="42"/>
+    <text class="f2t" x="450" y="491">done — SYSCLK 16 MHz · APB1 16 MHz</text>
+
+    <!-- yes arrows -->
+    <path class="f2ar" d="M 450 190 L 450 235"/>
+    <path class="f2ar" d="M 450 285 L 450 345"/>
+    <path class="f2ar" d="M 450 415 L 450 465"/>
+
+    <!-- no loops -->
+    <path class="f2ar" d="M 330 155 L 170 155 L 170 125 L 440 120"/>
+    <text class="f2lab" x="205" y="148">no → wait</text>
+
+    <path class="f2ar" d="M 330 380 L 170 380 L 170 350 L 440 345"/>
+    <text class="f2lab" x="205" y="373">no → wait</text>
+
+    <text class="f2l" x="700" y="155">RCC_CR @ 0x4002_1000</text>
+    <text class="f2l" x="700" y="380">RCC_CFGR @ 0x4002_1008</text>
+  </svg>
+</figure>
+
+<!-- F3 UART init -->
+<figure>
+  <figcaption>Flow 3 · usart2_init — bringing up USART2 at 115200 8N1 on PA2/PA3 <span class="cap-sub">(straight-line: no branches)</span></figcaption>
+  <svg viewBox="0 0 900 560" role="img" aria-label="UART init flow">
+    <style>
+      .f3box { fill: var(--flow-bg); stroke: var(--flow); stroke-width: 1.5; rx: 8; }
+      .f3end { fill: var(--drv-bg); stroke: var(--drv); stroke-width: 1.5; rx: 20; }
+      .f3t { font-size: 12.5px; fill: var(--ink); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .f3l { font-size: 10.5px; fill: var(--muted); }
+      .f3ar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .f3rail { stroke: #b0bec5; stroke-width: 1.2; stroke-dasharray: 3 3; fill: none; }
+    </style>
+
+    <rect class="f3box" x="230" y="10" width="440" height="46"/>
+    <text class="f3t" x="450" y="38">RCC_AHB2ENR&nbsp;&nbsp;|= GPIOAEN&nbsp;&nbsp;· gate GPIOA clock (AHB2)</text>
+
+    <rect class="f3box" x="230" y="76" width="440" height="46"/>
+    <text class="f3t" x="450" y="104">RCC_APB1ENR1 |= USART2EN&nbsp;&nbsp;· gate USART2 clock (APB1)</text>
+
+    <rect class="f3box" x="230" y="142" width="440" height="46"/>
+    <text class="f3t" x="450" y="170">GPIOA_MODER: PA2 = 10, PA3 = 10&nbsp;&nbsp;→ alternate function</text>
+
+    <rect class="f3box" x="230" y="208" width="440" height="46"/>
+    <text class="f3t" x="450" y="236">OSPEEDR = 11 (fast) · PUPDR: PA3 pull-up, PA2 none</text>
+
+    <rect class="f3box" x="230" y="274" width="440" height="46"/>
+    <text class="f3t" x="450" y="302">GPIOA_AFRL: PA2 = AF7 (USART2_TX) · PA3 = AF7 (USART2_RX)</text>
+
+    <rect class="f3box" x="230" y="340" width="440" height="46"/>
+    <text class="f3t" x="450" y="361">USART2_BRR = (16e6 + 115200/2) / 115200 = 139</text>
+    <text class="f3l" x="450" y="377">→ 115 108 baud actual (0.08 % error, tolerance ±2 %)</text>
+
+    <rect class="f3box" x="230" y="406" width="440" height="46"/>
+    <text class="f3t" x="450" y="434">USART2_CR1 = UE | RE | TE&nbsp;&nbsp;— enable UART, RX, TX</text>
+
+    <rect class="f3end" x="280" y="472" width="340" height="44"/>
+    <text class="f3t" x="450" y="499">USART2 ready — 115200 8N1 on PA2 / PA3</text>
+
+    <path class="f3ar" d="M 450 56 L 450 76"/>
+    <path class="f3ar" d="M 450 122 L 450 142"/>
+    <path class="f3ar" d="M 450 188 L 450 208"/>
+    <path class="f3ar" d="M 450 254 L 450 274"/>
+    <path class="f3ar" d="M 450 320 L 450 340"/>
+    <path class="f3ar" d="M 450 386 L 450 406"/>
+    <path class="f3ar" d="M 450 452 L 450 472"/>
+
+    <text class="f3l" x="705" y="38">AHB2 @ 0x4802_0000</text>
+    <text class="f3l" x="705" y="104">APB1 @ 0x4002_1000</text>
+    <text class="f3l" x="705" y="170">GPIOA @ 0x4800_0000</text>
+    <text class="f3l" x="705" y="302">AF7 = USART2 mux</text>
+    <text class="f3l" x="705" y="361">USART2 @ 0x4000_4400</text>
+    <text class="f3l" x="705" y="434">enable order matters</text>
+    <line class="f3rail" x1="688" y1="20" x2="688" y2="456"/>
+  </svg>
+</figure>
+
+<!-- F4 putc / puts / put_u32 -->
+<figure>
+  <figcaption>Flow 4 · The output trio — blocking transmit primitives <span class="cap-sub">(left: uart_putc · middle: uart_puts · right: uart_put_u32)</span></figcaption>
+  <svg viewBox="0 0 900 470" role="img" aria-label="Output primitives flows">
+    <style>
+      .f4box { fill: var(--flow-bg); stroke: var(--flow); stroke-width: 1.5; rx: 8; }
+      .f4end { fill: var(--drv-bg); stroke: var(--drv); stroke-width: 1.5; rx: 20; }
+      .f4dec { fill: var(--dec-bg); stroke: var(--dec); stroke-width: 1.5; }
+      .f4t { font-size: 12px; fill: var(--ink); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .f4l { font-size: 10px; fill: var(--muted); font-style: italic; }
+      .f4ar { stroke: var(--arrow); stroke-width: 1.5; fill: none; marker-end: url(#arr); }
+      .f4h { font-size: 12px; font-weight: 600; fill: var(--head-bg); text-anchor: middle; }
+    </style>
+
+    <!-- header -->
+    <text class="f4h" x="150" y="16">uart_putc(char c)</text>
+    <text class="f4h" x="450" y="16">uart_puts(const char *s)</text>
+    <text class="f4h" x="750" y="16">uart_put_u32(uint32_t v)</text>
+
+    <!-- col 1 -->
+    <rect class="f4box" x="60" y="30" width="180" height="34"/>
+    <text class="f4t" x="150" y="52">enter</text>
+    <polygon class="f4dec" points="150,110 240,145 150,180 60,145"/>
+    <text class="f4t" x="150" y="150">TXE set?</text>
+    <rect class="f4box" x="60" y="230" width="180" height="40"/>
+    <text class="f4t" x="150" y="255">USART2_TDR ← c</text>
+    <rect class="f4end" x="90" y="330" width="120" height="36"/>
+    <text class="f4t" x="150" y="353">return</text>
+    <path class="f4ar" d="M 150 64 L 150 110"/>
+    <path class="f4ar" d="M 150 180 L 150 230"/>
+    <path class="f4ar" d="M 150 270 L 150 330"/>
+    <path class="f4ar" d="M 60 145 L 25 145 L 25 120 L 140 120" marker-end="url(#arr)"/>
+    <text class="f4l" x="32" y="140">wait</text>
+
+    <!-- col 2 -->
+    <rect class="f4box" x="360" y="30" width="180" height="34"/>
+    <text class="f4t" x="450" y="52">enter</text>
+    <polygon class="f4dec" points="450,110 540,145 450,180 360,145"/>
+    <text class="f4t" x="450" y="150">*s ≠ 0 ?</text>
+    <rect class="f4box" x="360" y="230" width="180" height="40"/>
+    <text class="f4t" x="450" y="255">uart_putc(*s++)</text>
+    <rect class="f4end" x="390" y="330" width="120" height="36"/>
+    <text class="f4t" x="450" y="353">return</text>
+    <path class="f4ar" d="M 450 64 L 450 110"/>
+    <path class="f4ar" d="M 450 180 L 450 230"/>
+    <path class="f4ar" d="M 450 270 L 450 330"/>
+    <path class="f4ar" d="M 360 250 L 310 250 L 310 150 L 350 150" marker-end="url(#arr)"/>
+    <text class="f4l" x="322" y="245">loop</text>
+
+    <!-- col 3 -->
+    <rect class="f4box" x="660" y="30" width="180" height="34"/>
+    <text class="f4t" x="750" y="52">enter</text>
+    <polygon class="f4dec" points="750,110 840,145 750,180 660,145"/>
+    <text class="f4t" x="750" y="150">v == 0 ?</text>
+    <rect class="f4box" x="660" y="200" width="180" height="40"/>
+    <text class="f4t" x="750" y="225">buf[i++] = '0' + v % 10</text>
+    <rect class="f4box" x="660" y="270" width="180" height="40"/>
+    <text class="f4t" x="750" y="295">uart_putc(buf[--i])</text>
+    <rect class="f4end" x="690" y="360" width="120" height="36"/>
+    <text class="f4t" x="750" y="383">return</text>
+    <path class="f4ar" d="M 750 64 L 750 110"/>
+    <path class="f4ar" d="M 750 180 L 750 200"/>
+    <path class="f4ar" d="M 750 240 L 750 270"/>
+    <path class="f4ar" d="M 750 310 L 750 360"/>
+    <path class="f4ar" d="M 660 220 L 620 220 L 620 150 L 650 150" marker-end="url(#arr)"/>
+    <path class="f4ar" d="M 660 290 L 625 290 L 625 252 L 650 252" marker-end="url(#arr)"/>
+    <text class="f4l" x="632" y="215">v &gt; 0?</text>
+    <text class="f4l" x="637" y="285">i &gt; 0?</text>
+
+    <text class="f4l" x="300" y="410">put_u32 special case: v == 0 → uart_putc('0'), return — avoids an empty “0-digit” result.</text>
+  </svg>
+</figure>
+
+<!-- F5 main -->
+<figure>
+  <figcaption>Flow 5 · main() run-time behaviour <span class="cap-sub">(init once, then an endless 1 s tick loop)</span></figcaption>
+  <svg viewBox="0 0 900 470" role="img" aria-label="main flow">
+    <style>
+      .f5box { fill: var(--app-bg); stroke: var(--app); stroke-width: 1.5; rx: 8; }
+      .f5dec { fill: var(--dec-bg); stroke: var(--dec); stroke-width: 1.5; }
+      .f5t { font-size: 12.5px; fill: var(--ink); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .f5l { font-size: 10.5px; fill: var(--muted); font-style: italic; }
+      .f5ar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+    </style>
+
+    <rect class="f5box" x="270" y="10" width="360" height="42"/>
+    <text class="f5t" x="450" y="36">usart2_init()</text>
+
+    <rect class="f5box" x="270" y="72" width="360" height="42"/>
+    <text class="f5t" x="450" y="98">uart_puts("\r\n")&nbsp;&nbsp;· banner</text>
+
+    <rect class="f5box" x="270" y="134" width="360" height="42"/>
+    <text class="f5t" x="450" y="160">uart_puts("Hello, World!\r\n")</text>
+
+    <rect class="f5box" x="270" y="196" width="360" height="42"/>
+    <text class="f5t" x="450" y="222">uart_puts("…bare metal (gcc, no IDE)\r\n")</text>
+
+    <polygon class="f5dec" points="450,272 560,307 450,342 340,307"/>
+    <text class="f5t" x="450" y="312">forever?</text>
+
+    <rect class="f5box" x="250" y="386" width="400" height="46"/>
+    <text class="f5t" x="450" y="408">tick #N · N++</text>
+    <text class="f5t" x="450" y="424">busy_delay() ≈ 1 s @ 16 MHz</text>
+
+    <path class="f5ar" d="M 450 52 L 450 72"/>
+    <path class="f5ar" d="M 450 114 L 450 134"/>
+    <path class="f5ar" d="M 450 176 L 450 196"/>
+    <path class="f5ar" d="M 450 238 L 450 272"/>
+    <path class="f5ar" d="M 450 342 L 450 386"/>
+    <path class="f5ar" d="M 650 409 L 700 409 L 700 307 L 570 307" marker-end="url(#arr)"/>
+    <text class="f5l" x="708" y="404">always</text>
+    <text class="f5l" x="300" y="450">No exit path — bare-metal firmware has no return target for main().</text>
+  </svg>
+</figure>
+
+<!-- ================================================================ SECTION 6 -->
+<h2 id="arch">6 · Architecture diagrams</h2>
+<div class="legend">
+  <span class="lg-title">Architecture colour key</span>
+  <span class="lg-item"><span class="sw-lg" style="background:var(--app); border:1.5px solid var(--app)"></span>application layer (L4)</span>
+  <span class="lg-item"><span class="sw-lg" style="background:var(--drv); border:1.5px solid var(--drv)"></span>output drivers (L3)</span>
+  <span class="lg-item"><span class="sw-lg" style="background:#00838f; border:1.5px solid #00838f"></span>initialisation (L2)</span>
+  <span class="lg-item"><span class="sw-lg" style="background:var(--reg); border:1.5px solid var(--reg)"></span>register access (L1)</span>
+  <span class="lg-item"><span class="sw-lg" style="background:var(--hw); border:1.5px solid var(--hw)"></span>hardware (L0)</span>
+  <span class="lg-item"><span class="sw-lg" style="background:var(--tool-bg); border:1.5px dashed var(--tool)"></span>toolchain / simulation</span>
+  <span class="lg-item"><span class="sw-lg dec"></span>decision / assertion</span>
+  <span class="lg-item"><span class="sw-lg arr">→</span>call / data / control flow</span>
+</div>
+
+<!-- A1 layers -->
+<figure>
+  <figcaption>Architecture 1 · Software layer stack &amp; call direction <span class="cap-sub">(each band calls the one below; nothing else exists)</span></figcaption>
+  <svg viewBox="0 0 760 540" role="img" aria-label="Software layers">
+    <style>
+      .band { stroke-width: 1.5; rx: 8; }
+      .bt { font-size: 12px; font-weight: 600; fill: #fff; font-family: "Segoe UI", sans-serif; }
+      .bs { font-size: 10.5px; fill: #fff; opacity: .92; font-family: "Cascadia Mono", Consolas, monospace; }
+      .laybl { font-size: 12px; font-weight: 600; fill: var(--ink); text-anchor: end; font-family: "Segoe UI", sans-serif; }
+      .a1ar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .a1gap { font-size: 9px; fill: var(--muted); font-style: italic; }
+      .tip { font-size: 9px; fill: var(--muted); }
+    </style>
+
+    <text class="laybl" x="320" y="55">L4 · application</text>
+    <rect class="band" x="340" y="30" width="340" height="54" fill="var(--app)" stroke="var(--app)"/>
+    <text class="bt" x="360" y="52">main()</text>
+    <text class="bs" x="360" y="74">usart2_init() · uart_puts() · uart_put_u32()</text>
+
+    <text class="laybl" x="320" y="135">L3 · output drivers</text>
+    <rect class="band" x="340" y="110" width="340" height="54" fill="var(--drv)" stroke="var(--drv)"/>
+    <text class="bt" x="360" y="132">output drivers</text>
+    <text class="bs" x="360" y="154">uart_puts · uart_put_u32 · uart_putc · busy_delay</text>
+
+    <text class="laybl" x="320" y="215">L2 · initialisation</text>
+    <rect class="band" x="340" y="190" width="340" height="54" fill="#00838f" stroke="#00838f"/>
+    <text class="bt" x="360" y="212">initialisation</text>
+    <text class="bs" x="360" y="230">SystemInit — HSI16 clock switch</text>
+    <text class="bs" x="360" y="246">usart2_init — clocks · AF7 mux · BRR · CR1</text>
+
+    <text class="laybl" x="320" y="295">L1 · register access</text>
+    <rect class="band" x="340" y="270" width="340" height="54" fill="var(--reg)" stroke="var(--reg)"/>
+    <text class="bt" x="360" y="292">register access (the whole “driver”)</text>
+    <text class="bs" x="360" y="314">RCC_CR · RCC_CFGR · GPIOA_MODER · USART2_TDR …</text>
+
+    <text class="laybl" x="320" y="375">L0 · hardware</text>
+    <rect class="band" x="340" y="350" width="340" height="54" fill="var(--hw)" stroke="var(--hw)"/>
+    <text class="bt" x="360" y="372">hardware — STM32L475VGT6</text>
+    <text class="bs" x="360" y="394">Cortex-M4 · Flash 1 MB · SRAM1 96 KB · USART2</text>
+
+    <!-- between-band call arrows (centred in each uniform gap) -->
+    <path class="a1ar" d="M 510 84 L 510 110"/>
+    <text class="a1gap" x="520" y="98">call</text>
+    <path class="a1ar" d="M 510 164 L 510 190"/>
+    <text class="a1gap" x="520" y="178">call</text>
+    <path class="a1ar" d="M 510 244 L 510 270"/>
+    <text class="a1gap" x="520" y="258">call</text>
+    <path class="a1ar" d="M 510 324 L 510 350"/>
+    <text class="a1gap" x="520" y="338">read / write</text>
+
+    <!-- toolchain strip -->
+    <rect class="band" x="340" y="430" width="340" height="66" fill="var(--tool-bg)" stroke="var(--tool)" stroke-dasharray="6 4"/>
+    <text x="510" y="451" text-anchor="middle" font-size="12" font-weight="600" fill="var(--tool)" font-family="'Segoe UI', sans-serif">toolchain &amp; simulation</text>
+    <text x="510" y="469" text-anchor="middle" font-size="10" fill="var(--tool)" font-family="Cascadia Mono, Consolas, monospace">arm-none-eabi-gcc · Renode · STM32CubeProgrammer</text>
+    <text x="510" y="486" text-anchor="middle" font-size="9" fill="var(--muted)" font-style="italic">builds, loads and runs the firmware above</text>
+    <path class="a1ar" d="M 510 420 L 510 408"/>
+    <text class="tip" x="524" y="421">build · load · run</text>
+  </svg>
+</figure>
+
+<!-- A2 memory map -->
+<figure>
+  <figcaption>Architecture 2 · Memory map — where the linker placed the firmware <span class="cap-sub">(bars not to scale; image = 0x4CC bytes of flash)</span></figcaption>
+  <svg viewBox="0 0 900 570" role="img" aria-label="Memory map">
+    <style>
+      .mmseg { stroke-width: 1; stroke: #fff; }
+      .mmt { font-size: 11px; fill: #fff; text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .mml { font-size: 11px; fill: var(--muted); text-anchor: end; font-family: "Cascadia Mono", Consolas, monospace; }
+      .mmh { font-size: 13px; font-weight: 600; fill: var(--head-bg); text-anchor: middle; }
+      .mmn { font-size: 10.5px; fill: var(--muted); font-style: italic; }
+    </style>
+
+    <text class="mmh" x="250" y="22">FLASH — 1 MB (0x0800_0000)</text>
+    <text class="mmh" x="670" y="22">SRAM1 — 96 KB (0x2000_0000)</text>
+
+    <!-- flash bar -->
+    <rect x="170" y="40" width="160" height="420" fill="none" stroke="var(--hw)" stroke-width="1.5"/>
+    <rect class="mmseg" x="170" y="40" width="160" height="34" fill="#6a1b9a"/>
+    <text class="mmt" x="250" y="60">.isr_vector</text>
+    <rect class="mmseg" x="170" y="74" width="160" height="200" fill="#3949ab"/>
+    <text class="mmt" x="250" y="170">.text — code</text>
+    <text class="mmt" x="250" y="184">Reset_Handler</text>
+    <text class="mmt" x="250" y="198">SystemInit · drivers</text>
+    <text class="mmt" x="250" y="212">main (all 7 fns)</text>
+    <rect class="mmseg" x="170" y="274" width="160" height="20" fill="#5c6bc0"/>
+    <text class="mmt" x="250" y="288">.rodata — strings</text>
+    <rect class="mmseg" x="170" y="294" width="160" height="166" fill="#c5cae9" stroke="#7986cb"/>
+    <text class="mmt" x="250" y="360" fill="#303f9f">free (1 MB − 0x4CC)</text>
+
+    <text class="mml" x="160" y="52">0x0800_0000</text>
+    <text class="mml" x="160" y="80">0x0800_0188</text>
+    <text class="mml" x="160" y="286">0x0800_0480</text>
+    <text class="mml" x="160" y="306">0x0800_0494</text>
+    <text class="mml" x="160" y="450">0x0810_0000</text>
+    <path d="M 168 52 L 168 44 L 170 44" stroke="var(--muted)" stroke-width="1" fill="none"/>
+    <path d="M 168 450 L 168 452 L 170 452" stroke="var(--muted)" stroke-width="1" fill="none"/>
+
+    <text class="mmn" x="250" y="480" text-anchor="middle">vector table: 98 words = 0x188 B</text>
+    <text class="mmn" x="250" y="496" text-anchor="middle">total used: 1228 B (0x4CC)</text>
+
+    <!-- ram bar -->
+    <rect x="590" y="40" width="160" height="420" fill="none" stroke="var(--app)" stroke-width="1.5"/>
+    <rect class="mmseg" x="590" y="40" width="160" height="26" fill="#ef5350"/>
+    <text class="mmt" x="670" y="57" fill="#fff">stack 1 KB (grows ↓)</text>
+    <rect class="mmseg" x="590" y="66" width="160" height="14" fill="#ffa726"/>
+    <text class="mmt" x="670" y="76" fill="#3e2723">heap 512 B (↑)</text>
+    <rect class="mmseg" x="590" y="80" width="160" height="20" fill="#66bb6a"/>
+    <text class="mmt" x="670" y="94" fill="#fff">.data — 0 B</text>
+    <rect class="mmseg" x="590" y="100" width="160" height="20" fill="#9ccc65"/>
+    <text class="mmt" x="670" y="114" fill="#1b5e20">.bss — 0 B</text>
+    <rect class="mmseg" x="590" y="120" width="160" height="340" fill="#dcedc8" stroke="#7cb342"/>
+    <text class="mmt" x="670" y="290" fill="#33691e">free 96 KB − 1.5 KB</text>
+
+    <text class="mml" x="580" y="52">0x2001_8000 _estack</text>
+    <text class="mml" x="580" y="80">0x2001_7C00 _eheap</text>
+    <text class="mml" x="580" y="112">0x2000_0000</text>
+    <path d="M 588 52 L 588 44 L 590 44" stroke="var(--muted)" stroke-width="1" fill="none"/>
+
+    <text class="mmn" x="670" y="480" text-anchor="middle">SP at reset = _estack (vector[0])</text>
+    <text class="mmn" x="670" y="496" text-anchor="middle">zero RAM usage at run time</text>
+  </svg>
+</figure>
+
+<!-- A3 data path -->
+<figure>
+  <figcaption>Architecture 3 · Hardware data path — firmware → silicon → host terminal, and its Renode twin <span class="cap-sub">(two lanes: real board vs. simulation)</span></figcaption>
+  <svg viewBox="0 0 900 420" role="img" aria-label="Hardware data path">
+    <style>
+      .dph { font-size: 12px; font-weight: 600; fill: var(--head-bg); }
+      .dpl { font-size: 10.5px; fill: var(--muted); }
+      .dpb { stroke-width: 1.5; rx: 6; }
+      .dpt { font-size: 10px; fill: var(--ink); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .dpar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .dpar2 { stroke: #6a1b9a; stroke-width: 1.4; fill: none; stroke-dasharray: 4 3; marker-end: url(#arrPurple); }
+    </style>
+
+    <text class="dph" x="30" y="30">LANE 1 · real hardware (flashed via ST-Link SWD)</text>
+    <rect class="dpb" x="30" y="44" width="110" height="46" fill="var(--hw-bg)" stroke="var(--hw)"/>
+    <text class="dpt" x="85" y="71">Cortex-M4</text>
+    <rect class="dpb" x="180" y="44" width="110" height="46" fill="var(--reg-bg)" stroke="var(--reg)"/>
+    <text class="dpt" x="235" y="64">APB1 @ 16 MHz</text>
+    <text class="dpt" x="235" y="79">USART2</text>
+    <rect class="dpb" x="330" y="44" width="110" height="46" fill="var(--reg-bg)" stroke="var(--reg)"/>
+    <text class="dpt" x="385" y="64">PA2 = TX (AF7)</text>
+    <text class="dpt" x="385" y="79">PA3 = RX (AF7)</text>
+    <rect class="dpb" x="480" y="44" width="120" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="dpt" x="540" y="64">ST-Link VCP</text>
+    <text class="dpt" x="540" y="79">(on-board)</text>
+    <rect class="dpb" x="640" y="44" width="100" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="dpt" x="690" y="71">USB</text>
+    <rect class="dpb" x="780" y="44" width="100" height="46" fill="var(--app-bg)" stroke="var(--app)"/>
+    <text class="dpt" x="830" y="64">host terminal</text>
+    <text class="dpt" x="830" y="79">115200 8N1</text>
+    <path class="dpar" d="M 140 67 L 180 67"/>
+    <path class="dpar" d="M 290 67 L 330 67"/>
+    <path class="dpar" d="M 440 67 L 480 67"/>
+    <path class="dpar" d="M 600 67 L 640 67"/>
+    <path class="dpar" d="M 740 67 L 780 67"/>
+    <path class="dpar2" d="M 385 90 L 385 120 L 540 120"/>
+    <text class="dpl" x="396" y="112">GPIOA pins → AF7 mux (config path)</text>
+
+    <rect class="dpb" x="30" y="140" width="110" height="42" fill="var(--hw-bg)" stroke="var(--hw)"/>
+    <text class="dpt" x="85" y="165">RCC (clocks)</text>
+    <rect class="dpb" x="180" y="140" width="110" height="42" fill="var(--hw-bg)" stroke="var(--hw)"/>
+    <text class="dpt" x="235" y="165">GPIOA</text>
+    <path class="dpar" d="M 140 161 L 180 161"/>
+    <text class="dpl" x="30" y="205">firmware writes only these registers; no HAL, no interrupts.</text>
+
+    <text class="dph" x="30" y="250">LANE 2 · Renode headless simulation (no hardware needed)</text>
+    <rect class="dpb" x="30" y="264" width="140" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="dpt" x="100" y="291">Renode CortexM model</text>
+    <rect class="dpb" x="190" y="264" width="160" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="dpt" x="270" y="284">USART2 model</text>
+    <text class="dpt" x="270" y="299">(STM32F7_USART)</text>
+    <rect class="dpb" x="380" y="264" width="160" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="dpt" x="460" y="284">file backend</text>
+    <text class="dpt" x="460" y="299">uart_out.txt</text>
+    <rect class="dpb" x="570" y="264" width="160" height="46" fill="var(--drv-bg)" stroke="var(--drv)"/>
+    <text class="dpt" x="650" y="284">test.sh asserts</text>
+    <text class="dpt" x="650" y="299">“Hello, World!” &amp; “tick #”</text>
+    <rect class="dpb" x="760" y="264" width="120" height="46" fill="var(--dec-bg)" stroke="var(--dec)"/>
+    <text class="dpt" x="820" y="291">PASS / FAIL</text>
+    <path class="dpar" d="M 170 287 L 190 287"/>
+    <path class="dpar" d="M 350 287 L 380 287"/>
+    <path class="dpar" d="M 540 287 L 570 287"/>
+    <path class="dpar" d="M 730 287 L 760 287"/>
+    <text class="dpl" x="30" y="330">same ELF, same vector table, same register map — the firmware is identical in both lanes.</text>
+  </svg>
+</figure>
+
+<!-- A4 build flow -->
+<figure>
+  <figcaption>Architecture 4 · Build &amp; test flow <span class="cap-sub">(one ELF, two delivery paths: SWD flash / Renode)</span></figcaption>
+  <svg viewBox="0 0 900 470" role="img" aria-label="Build and test flow">
+    <style>
+      .bfh { font-size: 12px; font-weight: 600; fill: var(--head-bg); }
+      .bfb { stroke-width: 1.5; rx: 6; }
+      .bft { font-size: 10px; fill: var(--ink); text-anchor: middle; font-family: "Cascadia Mono", Consolas, monospace; }
+      .bfar { stroke: var(--arrow); stroke-width: 1.6; fill: none; marker-end: url(#arr); }
+      .bfl { font-size: 10px; fill: var(--muted); font-style: italic; }
+    </style>
+
+    <text class="bfh" x="30" y="26">ROW 1 · compile</text>
+    <rect class="bfb" x="30" y="38" width="130" height="40" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="bft" x="95" y="62">src/main.c</text>
+    <rect class="bfb" x="30" y="90" width="160" height="40" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="bft" x="110" y="114">startup_stm32l475vg.s</text>
+    <rect class="bfb" x="220" y="48" width="240" height="72" fill="var(--flow-bg)" stroke="var(--flow)"/>
+    <text class="bft" x="340" y="72">make → arm-none-eabi-gcc -c</text>
+    <text class="bft" x="340" y="88">-mcpu=cortex-m4 -mthumb -Os -g3</text>
+    <text class="bft" x="340" y="104">-ffunction-sections -fdata-sections</text>
+    <rect class="bfb" x="520" y="48" width="150" height="72" fill="var(--flow-bg)" stroke="var(--flow)"/>
+    <text class="bft" x="595" y="72">build/*.o</text>
+    <text class="bft" x="595" y="88">main.o</text>
+    <text class="bft" x="595" y="104">startup.o</text>
+    <path class="bfar" d="M 160 58 L 220 58"/>
+    <path class="bfar" d="M 190 110 L 220 110"/>
+    <path class="bfar" d="M 460 84 L 520 84"/>
+
+    <text class="bfh" x="30" y="160">ROW 2 · link &amp; convert</text>
+    <rect class="bfb" x="30" y="172" width="170" height="46" fill="var(--reg-bg)" stroke="var(--reg)"/>
+    <text class="bft" x="115" y="191">ld script (MEMORY)</text>
+    <text class="bft" x="115" y="206">-T STM32L475VGTx_FLASH.ld</text>
+    <rect class="bfb" x="30" y="230" width="170" height="46" fill="var(--reg-bg)" stroke="var(--reg)"/>
+    <text class="bft" x="115" y="249">link flags</text>
+    <text class="bft" x="115" y="264">-nostartfiles · nano.specs</text>
+    <rect class="bfb" x="240" y="186" width="250" height="72" fill="var(--flow-bg)" stroke="var(--flow)"/>
+    <text class="bft" x="365" y="210">gcc link · -Wl,--gc-sections</text>
+    <text class="bft" x="365" y="226">-Wl,-Map=build/hello.map</text>
+    <text class="bft" x="365" y="242">→ build/hello.elf</text>
+    <rect class="bfb" x="550" y="186" width="140" height="34" fill="var(--flow-bg)" stroke="var(--flow)"/>
+    <text class="bft" x="620" y="208">objcopy -O ihex</text>
+    <rect class="bfb" x="550" y="228" width="140" height="34" fill="var(--flow-bg)" stroke="var(--flow)"/>
+    <text class="bft" x="620" y="250">objcopy -O binary</text>
+    <text class="bfl" x="345" y="275">flash image: 0x4CC = 1228 bytes · data/bss 0</text>
+    <path class="bfar" d="M 200 195 L 240 195"/>
+    <path class="bfar" d="M 490 222 L 550 205"/>
+    <path class="bfar" d="M 490 222 L 550 245"/>
+
+    <text class="bfh" x="30" y="318">ROW 3 · two delivery paths</text>
+    <rect class="bfb" x="30" y="330" width="190" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="bft" x="125" y="351">STM32CubeProgrammer</text>
+    <text class="bft" x="125" y="366">(ST-Link SWD)</text>
+    <rect class="bfb" x="250" y="330" width="150" height="46" fill="var(--hw-bg)" stroke="var(--hw)"/>
+    <text class="bft" x="325" y="356">target flash</text>
+    <rect class="bfb" x="430" y="330" width="150" height="46" fill="var(--app-bg)" stroke="var(--app)"/>
+    <text class="bft" x="505" y="356">serial terminal</text>
+    <rect class="bfb" x="620" y="330" width="200" height="46" fill="var(--tool-bg)" stroke="var(--tool)"/>
+    <text class="bft" x="720" y="351">Renode: LoadELF → start</text>
+    <text class="bft" x="720" y="366">USART2 → file backend</text>
+    <rect class="bfb" x="670" y="396" width="100" height="40" fill="var(--dec-bg)" stroke="var(--dec)"/>
+    <text class="bft" x="720" y="412">test.sh asserts</text>
+    <text class="bft" x="720" y="426">PASS / FAIL</text>
+    <path class="bfar" d="M 220 353 L 250 353"/>
+    <path class="bfar" d="M 400 353 L 430 353"/>
+    <path class="bfar" d="M 580 353 L 620 353"/>
+    <path class="bfar" d="M 720 376 L 720 396"/>
+    <text class="bfl" x="30" y="455">make flash → lane 1 · make sim → lane 2 (headless, CI-friendly).</text>
+  </svg>
+</figure>
+
+<!-- ================================================================ SECTION 7 -->
+<h2 id="inventory">7 · Declaration &amp; definition inventory</h2>
+<p>
+Everything the analyser can name, per source file — the explicit “module
+extents” view (what CCCC shows on the module page under <em>Definitions and
+Declarations</em> / <em>Functions</em>). This project is deliberately
+type-less and header-less, so the inventory is short but complete.
+</p>
+
+<h3>7.1 Function definitions — src/main.c (7)</h3>
+<table>
+  <thead>
+    <tr><th>Full prototype</th><th>Return</th><th>Parameters</th><th>Linkage</th><th>Definition</th></tr>
+  </thead>
+  <tbody>
+    <tr><td class="mono">void SystemInit(void)</td><td class="mono">void</td><td class="mono">none</td><td>external (called by asm)</td><td class="mono">main.c:68</td></tr>
+    <tr><td class="mono">void usart2_init(void)</td><td class="mono">void</td><td class="mono">none</td><td>external</td><td class="mono">main.c:82</td></tr>
+    <tr><td class="mono">void uart_putc(char c)</td><td class="mono">void</td><td class="mono">char c</td><td>external</td><td class="mono">main.c:102</td></tr>
+    <tr><td class="mono">void uart_puts(const char *s)</td><td class="mono">void</td><td class="mono">const char *s</td><td>external</td><td class="mono">main.c:108</td></tr>
+    <tr><td class="mono">void uart_put_u32(uint32_t v)</td><td class="mono">void</td><td class="mono">uint32_t v</td><td>external</td><td class="mono">main.c:115</td></tr>
+    <tr><td class="mono">static void busy_delay(void)</td><td class="mono">void</td><td class="mono">none</td><td>internal (static)</td><td class="mono">main.c:133</td></tr>
+    <tr><td class="mono">int main(void)</td><td class="mono">int</td><td class="mono">none</td><td>external (called by asm)</td><td class="mono">main.c:142</td></tr>
+  </tbody>
+</table>
+<p class="note">
+<code>SystemInit</code> and <code>main</code> must have external linkage so the
+assembler <code>Reset_Handler</code> can branch to them; the rest could be
+<code>static</code> without changing behaviour.
+</p>
+
+<h3>7.2 Aggregate types (struct / union / enum) &amp; typedefs</h3>
+<table>
+  <thead><tr><th>Kind</th><th>Count</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td>struct / union / enum definitions</td><td class="num">0</td><td>no user-defined aggregate types</td></tr>
+    <tr><td>typedefs</td><td class="num">0</td><td><span class="mono">uint32_t</span> imported from <span class="mono">&lt;stdint.h&gt;</span></td></tr>
+    <tr><td>variables at file scope</td><td class="num">0</td><td>zero global mutable state; all data is stack-local or <span class="mono">.rodata</span> literals</td></tr>
+  </tbody>
+</table>
+
+<h3>7.3 Preprocessor directives — src/main.c (32)</h3>
+<table>
+  <thead><tr><th>Directive</th><th>Value</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">#include</td><td class="mono">&lt;stdint.h&gt;</td><td>fixed-width integer types</td></tr>
+    <tr><td class="mono">#define PERIPH_BASE</td><td class="mono">0x40000000UL</td><td>peripheral base address</td></tr>
+    <tr><td class="mono">#define AHB2PERIPH_BASE</td><td class="mono">PERIPH_BASE + 0x08000000UL</td><td>AHB2 peripherals (GPIOA)</td></tr>
+    <tr><td class="mono">#define RCC_BASE</td><td class="mono">PERIPH_BASE + 0x00021000UL</td><td>reset &amp; clock control</td></tr>
+    <tr><td class="mono">#define RCC_CR</td><td class="mono">*(volatile uint32_t *)(RCC_BASE + 0x0000UL)</td><td>clock control register</td></tr>
+    <tr><td class="mono">#define RCC_CFGR</td><td class="mono">*(volatile uint32_t *)(RCC_BASE + 0x0008UL)</td><td>clock config register</td></tr>
+    <tr><td class="mono">#define RCC_AHB2ENR</td><td class="mono">*(volatile uint32_t *)(RCC_BASE + 0x004CUL)</td><td>AHB2 clock enable</td></tr>
+    <tr><td class="mono">#define RCC_APB1ENR1</td><td class="mono">*(volatile uint32_t *)(RCC_BASE + 0x0058UL)</td><td>APB1 clock enable</td></tr>
+    <tr><td class="mono">#define RCC_CR_HSION</td><td class="mono">(1UL &lt;&lt; 8)</td><td>HSI16 oscillator enable</td></tr>
+    <tr><td class="mono">#define RCC_CR_HSIRDY</td><td class="mono">(1UL &lt;&lt; 10)</td><td>HSI16 ready flag</td></tr>
+    <tr><td class="mono">#define RCC_CFGR_SW_Msk</td><td class="mono">(3UL &lt;&lt; 0)</td><td>system-clock source mask</td></tr>
+    <tr><td class="mono">#define RCC_CFGR_SW_HSI</td><td class="mono">(1UL &lt;&lt; 0)</td><td>select HSI16 as SYSCLK</td></tr>
+    <tr><td class="mono">#define RCC_CFGR_SWS_Msk</td><td class="mono">(3UL &lt;&lt; 2)</td><td>clock-source status mask</td></tr>
+    <tr><td class="mono">#define RCC_AHB2ENR_GPIOAEN</td><td class="mono">(1UL &lt;&lt; 0)</td><td>enable GPIOA clock</td></tr>
+    <tr><td class="mono">#define RCC_APB1ENR1_USART2EN</td><td class="mono">(1UL &lt;&lt; 17)</td><td>enable USART2 clock</td></tr>
+    <tr><td class="mono">#define GPIOA_BASE</td><td class="mono">AHB2PERIPH_BASE + 0x0000UL</td><td>port A base</td></tr>
+    <tr><td class="mono">#define GPIOA_MODER</td><td class="mono">*(volatile uint32_t *)(GPIOA_BASE + 0x00UL)</td><td>pin mode register</td></tr>
+    <tr><td class="mono">#define GPIOA_OSPEEDR</td><td class="mono">*(volatile uint32_t *)(GPIOA_BASE + 0x08UL)</td><td>output speed register</td></tr>
+    <tr><td class="mono">#define GPIOA_PUPDR</td><td class="mono">*(volatile uint32_t *)(GPIOA_BASE + 0x0CUL)</td><td>pull-up/down register</td></tr>
+    <tr><td class="mono">#define GPIOA_AFRL</td><td class="mono">*(volatile uint32_t *)(GPIOA_BASE + 0x20UL)</td><td>alternate function (pins 0–7)</td></tr>
+    <tr><td class="mono">#define USART2_BASE</td><td class="mono">PERIPH_BASE + 0x00004400UL</td><td>USART2 base</td></tr>
+    <tr><td class="mono">#define USART2_CR1</td><td class="mono">*(volatile uint32_t *)(USART2_BASE + 0x00UL)</td><td>control register 1</td></tr>
+    <tr><td class="mono">#define USART2_BRR</td><td class="mono">*(volatile uint32_t *)(USART2_BASE + 0x0CUL)</td><td>baud rate register</td></tr>
+    <tr><td class="mono">#define USART2_ISR</td><td class="mono">*(volatile uint32_t *)(USART2_BASE + 0x1CUL)</td><td>interrupt &amp; status register</td></tr>
+    <tr><td class="mono">#define USART2_TDR</td><td class="mono">*(volatile uint32_t *)(USART2_BASE + 0x28UL)</td><td>transmit data register</td></tr>
+    <tr><td class="mono">#define USART_CR1_UE</td><td class="mono">(1UL &lt;&lt; 0)</td><td>UART enable</td></tr>
+    <tr><td class="mono">#define USART_CR1_RE</td><td class="mono">(1UL &lt;&lt; 2)</td><td>receiver enable</td></tr>
+    <tr><td class="mono">#define USART_CR1_TE</td><td class="mono">(1UL &lt;&lt; 3)</td><td>transmitter enable</td></tr>
+    <tr><td class="mono">#define USART_ISR_TXE</td><td class="mono">(1UL &lt;&lt; 7)</td><td>tx-data-register empty flag</td></tr>
+    <tr><td class="mono">#define SYSCLK_HZ</td><td class="mono">16000000UL</td><td>system clock after SystemInit</td></tr>
+    <tr><td class="mono">#define BAUD_RATE</td><td class="mono">115200UL</td><td>UART baud rate</td></tr>
+    <tr><td class="mono">#define UART_BRR(pclk, baud)</td><td class="mono">(((pclk) + ((baud) / 2U)) / (baud))</td><td>function-like macro: rounded BRR</td></tr>
+  </tbody>
+</table>
+
+<h3>7.4 Assembly module — src/startup_stm32l475vg.s</h3>
+<table>
+  <thead><tr><th>Symbol</th><th>Kind</th><th>Detail</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">g_pfnVectors</td><td>data table</td><td>98-entry vector table (16 core + 82 IRQ), 0x188 B at 0x0800_0000</td></tr>
+    <tr><td class="mono">Reset_Handler</td><td>code (strong)</td><td>boot entry: SP, SystemInit, .data copy, .bss zero, main</td></tr>
+    <tr><td class="mono">Default_Handler</td><td>code</td><td>trap: <span class="mono">b Default_Handler</span> infinite loop</td></tr>
+    <tr><td class="mono">weak_handler</td><td>macro</td><td>emits 96 weak stubs, each branching to Default_Handler</td></tr>
+    <tr><td class="mono">SystemInit / main</td><td>extern</td><td>resolved to C functions in main.c</td></tr>
+    <tr><td class="mono">_estack, _sidata, _sdata…</td><td>extern</td><td>linker-script symbols consumed at boot</td></tr>
+  </tbody>
+</table>
+
+<h3>7.5 Linker script symbols — ld/STM32L475VGTx_FLASH.ld</h3>
+<table>
+  <thead><tr><th>Symbol / section</th><th>Address / size</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">MEMORY FLASH</td><td class="mono">0x0800_0000, 1 M</td><td rowspan="2">physical address regions</td></tr>
+    <tr><td class="mono">MEMORY RAM</td><td class="mono">0x2000_0000, 96 K</td></tr>
+    <tr><td class="mono">_estack</td><td class="mono">0x2001_8000</td><td>initial SP (vector[0])</td></tr>
+    <tr><td class="mono">_Min_Heap_Size / _Min_Stack_Size</td><td class="mono">0x200 / 0x400</td><td>reservations for heap/stack split</td></tr>
+    <tr><td class="mono">_sidata / _sdata / _edata</td><td class="mono">flash / RAM</td><td>.data source &amp; destination range</td></tr>
+    <tr><td class="mono">_sbss / _ebss</td><td class="mono">RAM</td><td>.bss zero range</td></tr>
+    <tr><td class="mono">_sheap / _eheap / _sstack</td><td class="mono">RAM</td><td>heap↔stack boundary markers</td></tr>
+  </tbody>
+</table>
+
+<!-- ================================================================ SECTION 8 -->
+<h2 id="industry">8 · Industry CCCC report (tool-generated)</h2>
+<p>
+The canonical report from the unmodified <code>cccc</code> analyser
+(ver. 3.2.0, Tim Littlefair) is regenerable at any time with one command:
+</p>
+<pre class="callgraph">cccc src/main.c --outdir=docs/cccc     # requires the 'cccc' tool
+make cccc                              # or via the project Makefile
+make cccc CCCC=/path/to/cccc           # explicit tool path, e.g. the apt package</pre>
+<p>
+Output: <a href="docs/cccc/cccc.html">docs/cccc/cccc.html</a> (project summary) ·
+<a href="docs/cccc/anonymous.html">anonymous.html</a> (module detail) ·
+<a href="docs/cccc/cccc_src.html">cccc_src.html</a> (source listing) ·
+<a href="docs/cccc/cccc.xml">cccc.xml</a> / <a href="docs/cccc/cccc.db">cccc.db</a> (machine-readable).
+</p>
+
+<h3>8.1 Tool findings — project level</h3>
+<table>
+  <thead><tr><th>Metric</th><th class="num">Tag</th><th class="num">Value</th><th>Interpretation</th></tr></thead>
+  <tbody>
+    <tr><td>Modules identified</td><td class="num">NOM</td><td class="num">1</td><td>single <em>anonymous</em> module = main.c</td></tr>
+    <tr><td>Lines of code (module-assigned)</td><td class="num">LOC</td><td class="num">63</td><td>function bodies only</td></tr>
+    <tr><td>McCabe’s cyclomatic number</td><td class="num">MVG</td><td class="num">10</td><td>decision outcomes, no +1 baseline</td></tr>
+    <tr><td>Lines of comment</td><td class="num">COM</td><td class="num">44</td><td>whole-file comment lines</td></tr>
+    <tr><td>LOC / COM</td><td class="num">L_C</td><td class="num">1.432</td><td>—</td></tr>
+    <tr><td>MVG / COM</td><td class="num">M_C</td><td class="num">0.227</td><td>—</td></tr>
+    <tr><td>Information flow (all variants)</td><td class="num">IF4 / IF4v / IF4c</td><td class="num">0</td><td>no inter-module coupling</td></tr>
+    <tr><td>Lines rejected by parser</td><td class="num">REJ</td><td class="num">0</td><td>whole file parsed cleanly</td></tr>
+    <tr><td>Weighted methods (unity / visible)</td><td class="num">WMC1 / WMCv</td><td class="num">7 / 0</td><td>7 functions; none externally exposed as interface</td></tr>
+    <tr><td>Coupling between objects</td><td class="num">CBO</td><td class="num">0</td><td>no OO coupling</td></tr>
+  </tbody>
+</table>
+
+<h3>8.2 Tool findings — per function (module page)</h3>
+<table>
+  <thead><tr><th>Function</th><th class="num">LOC</th><th class="num">MVG</th><th class="num">COM*</th><th>Source anchor</th></tr></thead>
+  <tbody>
+    <tr><td class="mono">SystemInit</td><td class="num">7</td><td class="num">2</td><td class="num">30</td><td class="mono">main.c:68</td></tr>
+    <tr><td class="mono">usart2_init</td><td class="num">11</td><td class="num">0</td><td class="num">7</td><td class="mono">main.c:82</td></tr>
+    <tr><td class="mono">uart_putc</td><td class="num">5</td><td class="num">1</td><td class="num">4</td><td class="mono">main.c:102</td></tr>
+    <tr><td class="mono">uart_puts</td><td class="num">6</td><td class="num">1</td><td class="num">0</td><td class="mono">main.c:108</td></tr>
+    <tr><td class="mono">uart_put_u32</td><td class="num">16</td><td class="num">4</td><td class="num">0</td><td class="mono">main.c:115</td></tr>
+    <tr><td class="mono">busy_delay</td><td class="num">5</td><td class="num">1</td><td class="num">0</td><td class="mono">main.c:133</td></tr>
+    <tr><td class="mono">main</td><td class="num">13</td><td class="num">1</td><td class="num">3</td><td class="mono">main.c:142</td></tr>
+    <tr><td><strong>Total</strong></td><td class="num"><strong>63</strong></td><td class="num"><strong>10</strong></td><td class="num"><strong>44</strong></td><td></td></tr>
+  </tbody>
+</table>
+<p class="note">
+* <code>cccc</code> attributes each block comment <em>immediately preceding</em>
+a function to that function, which is why <code>SystemInit</code> shows COM 30
+(the whole header comment block). The tool also reports “Definitions and
+Declarations” / “Relationships” on the module page; this project has no class,
+global or file-scope extents and no inter-module relationships.
+</p>
+
+<h3>8.3 Convention reconciliation — why tool numbers differ from §2–§4</h3>
+<table>
+  <thead><tr><th>Measure</th><th class="num">This report</th><th class="num">cccc tool</th><th>Reason for difference</th></tr></thead>
+  <tbody>
+    <tr><td>Code lines</td><td class="num">88</td><td class="num">63</td><td>§2 counts every non-blank, non-comment line of the file (incl. the 32 preprocessor lines); <code>cccc</code> assigns LOC only to function bodies (63) and puts file-scope items in “other extents” (0)</td></tr>
+    <tr><td>Cyclomatic complexity</td><td class="num">16</td><td class="num">10</td><td>CC = decision points + 1 entry point per function (and counts <code>for(;;)</code>); MVG = decision outcomes only (no +1, no condition on the forever loop) — the 6-point gap is exactly +1 for the 6 decision-bearing functions</td></tr>
+    <tr><td>Comment lines</td><td class="num">44</td><td class="num">44</td><td>identical — both count physical comment lines</td></tr>
+    <tr><td>Mean CC per function</td><td class="num">2.29</td><td class="num">1.43</td><td>same conventions as above (16/7 vs 10/7)</td></tr>
+    <tr><td>LOC per function (range)</td><td class="num">5–17</td><td class="num">5–16</td><td>§3 counts brace-inclusive function bodies; <code>cccc</code> skips standalone brace lines</td></tr>
+  </tbody>
+</table>
+<p class="note">
+Both conventions are legitimate and widely used (e.g. GCC’s
+<code>--param max-cyclomatic-complexity</code> and tools like
+SonarQube / clang-tidy add the +1 baseline). The tool numbers are the
+authoritative ones for this project; §2–§4 retain the +1 variant for
+readability and for consistency with the flow diagrams.
+</p>
+
+<!-- ================================================================ SECTION 9 -->
+<h2 id="config">9 · Project configuration (build-time contract)</h2>
+<table class="kv">
+  <thead><tr><th>Item</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Target MCU</td><td class="mono">STM32L475VGT6 — Cortex-M4F, 1 MB flash @ 0x0800_0000, 96 KB SRAM1 @ 0x2000_0000</td></tr>
+    <tr><td>Board</td><td class="mono">B-L475E-IOT01A (on-board ST-Link, virtual COM port)</td></tr>
+    <tr><td>Compiler</td><td class="mono">arm-none-eabi-gcc</td></tr>
+    <tr><td>CFLAGS</td><td class="mono">-mcpu=cortex-m4 -mthumb -mfloat-abi=soft -Os -g3 -Wall -Wextra -ffunction-sections -fdata-sections</td></tr>
+    <tr><td>LDFLAGS</td><td class="mono">-T ld/STM32L475VGTx_FLASH.ld -nostartfiles --specs=nano.specs -Wl,--gc-sections -Wl,-Map=build/hello.map</td></tr>
+    <tr><td>System clock</td><td class="mono">HSI16 16 MHz (no crystal), APB1 = 16 MHz (÷1)</td></tr>
+    <tr><td>Serial</td><td class="mono">USART2, 115200 8N1, PA2=TX / PA3=RX (AF7)</td></tr>
+    <tr><td>Flash image</td><td class="mono">.text 1228 B (0x4CC) — .data 0 B — .bss 0 B</td></tr>
+    <tr><td>Vector table</td><td class="mono">98 entries (16 core + 82 IRQ) = 0x188 B at 0x0800_0000</td></tr>
+    <tr><td>Simulator</td><td class="mono">Renode 1.16.1 — platform sim/b_l475e_iot01a.repl + sim/hello.resc + sim/test.sh</td></tr>
+    <tr><td>Docs</td><td class="mono">README.md · GUIDE_FROM_SCRATCH.md · CODE_EXPLANATION.md</td></tr>
+  </tbody>
+</table>
+
+<p class="note">
+Generated from the sources in <code>b-l475e-iot01a-hello</code> using CCCC counting
+conventions; all metrics verified against the actual build
+(<code>arm-none-eabi-size build/hello.elf</code> → text 1228, data 0, bss 0).
+</p>
+
+</main>
+
+<footer>
+  B-L475E-IOT01A “Hello, World!” — CCCC-level report · bare-metal, no HAL/CMSIS/IDE ·
+  verified in Renode (headless) and on silicon · companion docs: README, GUIDE_FROM_SCRATCH, CODE_EXPLANATION.
+</footer>
+
+</body>
+</html>
