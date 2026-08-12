@@ -12,6 +12,10 @@ LOG=/tmp/opencode/renode_test.log
 
 cd "$(dirname "$0")" || exit 1
 
+# Renode's CreateFileBackend (see hello.resc) fails if the target
+# directory does not exist yet - create it here.
+mkdir -p /tmp/opencode
+
 if ! command -v "$RENODE" >/dev/null 2>&1 && [ ! -x "$RENODE" ]; then
     echo "ERROR: Renode not found at '$RENODE'"
     echo "       set it with:  sim/test.sh /path/to/renode"
