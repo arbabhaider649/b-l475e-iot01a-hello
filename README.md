@@ -48,9 +48,9 @@ b-l475e-iot01a-hello/
 └── sim/
     ├── b_l475e_iot01a.repl         # Renode virtual board (STM32L475)
     ├── hello.resc                  # Renode boot script (load elf, start)
-    ├── test.sh                     # headless test: run + assert output (Linux/macOS/Git Bash)
+    ├── test.sh                     # headless test: run + assert output
     ├── sim.ps1                     # headless test for Windows PowerShell
-    └── interactive.ps1             # Renode GUI session for Windows (stays open)
+    └── interactive.ps1             # Renode GUI session for Windows
 ```
 
 Key facts about the MCU used everywhere below:
@@ -214,26 +214,7 @@ make sim RENODE=/path/to/renode      # runs sim/test.sh
 captures the USART2 output to a file, and asserts it contains
 `Hello, World!` and `tick #`. It exits 0 on PASS, 1 on FAIL — ready for CI.
 
-**Windows** (PowerShell, no `make` needed): install Renode with
-`winget install Renode.Renode`, build the firmware (see A.1/A.2 or the
-manual `arm-none-eabi-gcc` commands), then:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File sim\sim.ps1 -Renode "C:\Program Files\Renode\bin\Renode.exe"
-```
-
-`sim.ps1` works like `test.sh` (headless run, UART capture, PASS/FAIL,
-exit code 0/1), but it rewrites the `.resc`'s Unix `@`-relative paths to
-absolute and points the UART capture at `%TEMP%\opencode\` (auto-created),
-which Windows does not have as `/tmp`. It shuts Renode down through the
-Monitor `quit` command — Renode only flushes the captured UART file on
-graceful exit. Omit `-Renode` in a new terminal once `renode` is on PATH.
-
-To watch the simulation interactively with the GUI (stays open):
-
-```powershell
-powershell -ExecutionPolicy Bypass -File sim\interactive.ps1
-```
+Windows users: see `WINDOWS.md` for the PowerShell equivalent.
 
 ---
 
