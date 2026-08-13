@@ -1,0 +1,42 @@
+/*
+ * B-L475E-IOT01A (STM32L475VGT6) - minimal Renode platform description.
+ *
+ * Models only what the hello-world firmware touches:
+ *   - Cortex-M4 CPU + NVIC
+ *   - 1 MB flash @ 0x08000000, 96 KB SRAM1 @ 0x20000000
+ *   - GPIOA @ 0x48000000 (AHB2), USART2 @ 0x40004400 (usart v2 layout)
+ *
+ * RCC is NOT modelled. The ready/status bits the firmware polls are
+ * hard-set with Tag commands in the sysbus init (same trick used by the
+ * official STM32L552 Renode platform), so the clock waits pass instantly.
+ */
+
+nvic: IRQControllers.NVIC @ sysbus 0xE000E000
+    priorityMask: 0xF0
+    systickFrequency: 16000000
+    IRQ -> cpu@0
+
+cpu: CPU.CortexM @ sysbus
+    cpuType: "cortex-m4"
+    nvic: nvic
+
+sram: Memory.MappedMemory @ sysbus 0x20000000
+    size: 0x18000
+
+flash: Memory.MappedMemory @ sysbus 0x08000000
+    size: 0x100000
+
+usart2: UART.STM32F7_USART @ sysbus 0x40004400
+    frequency: 16000000
+    IRQ -> nvic@38
+
+gpioPortA: GPIOPort.STM32_GPIOPort @ sysbus <0x48000000, +0x400>
+    numberOfAFs: 16
+
+sysbus:
+    init:
+        // Hard set all oscillator RDY bits in RCC_CR
+        // (MSIRDY | HSION | HSI16RDY)
+        Tag <0x40021000 4> "RCC_CR" 0x502
+        // Hard set HSI16 as system clock in RCC_CFGR (SWS = 01)
+        Tag <0x40021008 4> "RCC_CFGR" 0x4

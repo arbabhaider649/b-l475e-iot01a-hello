@@ -1,0 +1,10 @@
+:name: B-L475E-IOT01A Hello World
+:machines: demo
+
+include @b_l475e_iot01a.repl
+
+sysbus LoadELF @../build/freertos_hello.elf
+
+usart2 CreateFileBackend @/tmp/opencode/renode_uart_out.txt
+
+start
